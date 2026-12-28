@@ -70,7 +70,7 @@ function wire(btn, delta, apply){
     e.preventDefault();
     try { btn.setPointerCapture(e.pointerId); } catch (_) {}
     const now = Date.now();
-    if (now - last < 300) { last = now; return; }   // 0,3 s: traga toques accidentales dobles
+    if (now - last < 150) { last = now; return; }   // 0,15 s: traga toques accidentales dobles
     last = now;
     apply(delta);                                    // un toque = un paso
     clearInterval(t); clearTimeout(t);
