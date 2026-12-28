@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>CoinCounter — monedas en la caja</title>
+<title>Coin Counter</title>
 <meta name="description" content="Calculadora de monedas para la caja fuerte. Nada se guarda.">
 <meta name="theme-color" content="#0b0e13">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>">
@@ -11,7 +11,7 @@
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
 body{background:#0b0e13;color:#e8ecf3;display:flex;flex-direction:column;min-height:100dvh;max-width:430px;margin:0 auto}
 header{padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center}
-header h1{font-size:15px;font-weight:600;color:#8b93a5}
+header h1{font-size:17px;font-weight:700;color:#e8ecf3;letter-spacing:.02em}
 .tag{font-size:11px;color:#565d6d;border:1px solid #242a36;border-radius:99px;padding:3px 9px;white-space:nowrap}
 nav{display:flex;gap:6px;padding:0 14px 10px}
 nav button{flex:1;height:42px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;color:#8b93a5;background:#12161f;border:1px solid #1c2230}
@@ -48,7 +48,7 @@ button.minus{color:#ff9d9d}button.plus{color:#9dffb8}
 .rail .danger{color:#ff9d9d}
 .rail .arm{background:#3a1414;color:#ffd9d9}
 </style></head><body>
-<header><h1>Monedas en la caja</h1><span class="tag">nada se guarda</span></header>
+<header><h1>Coin Counter</h1><span class="tag">nada se guarda</span></header>
 <nav><button id="tabP" class="on">Paquetes</button><button id="tabL">Monedas</button></nav>
 <div class="total"><div class="tline"><span class="label" id="tlabel">Total paquetes</span><span class="sum" id="sum">0,00 €</span></div><span class="parts" id="parts"></span></div>
 <main id="rowsP" class="on"></main>
