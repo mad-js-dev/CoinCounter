@@ -5,7 +5,7 @@ two tabs (Monedas sueltas / Paquetes cerrados), steppers ±1/±10 with
 hold-to-repeat, **nothing ever saved** — no storage, no backend, no
 cookies.
 
-**Live:** https://mad-js-dev.github.io/coincounter-app/
+**Live:** https://mad-js-dev.github.io/coincointer/
 
 ## Structure
 - `index.html` — the whole app (single file, vanilla HTML/CSS/JS).
