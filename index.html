@@ -76,6 +76,8 @@ button.minus{color:#ff9d9d}button.plus{color:#9dffb8}
 .cam .shoot-wrap{position:absolute;left:0;right:0;bottom:96px;display:flex;justify-content:center}
 .cam .shoot{width:52px;height:52px;border-radius:50%;background:#e8ecf3;border:3px solid #0b0e13;box-shadow:0 0 0 2px #e8ecf3 inset;cursor:pointer}
 .cam .hint{font-size:9.5px;color:#565d6d;text-align:center}
+.cam .kgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cam .kgrid button{flex:1 1 22%;height:34px;border-radius:10px;background:#12161f;color:#cdd5e4;border:1px solid #1c2230;font-size:12px;cursor:pointer}
 </style></head><body>
 <header><h1>Coin Counter</h1><span class="tag">nada se guarda</span></header>
 <nav><button id="tabP" class="on">Paquetes</button><button id="tabL">Monedas</button></nav>
@@ -192,6 +194,7 @@ twoTap(document.getElementById('eraseAll'), 'Borrar todo', () => { coins.forEach
 
 // ============ Cámara: per-kind wizard (Cam-1..17, spec v3) ============
 const CAM_VALUES = [1,2,5,10,20,50,100,200]; // céntimos
+const KINDS = [1,2,5,10,20,50,100,200];
 const CAM_GUIDES = { TIPO: 'assets/camera-guide-tipo.svg', MONTONES: 'assets/camera-guide-recuento.svg' };
 const camS = { open:false, state:'TIPO', kind:-1, kindIdx:-1, fotos:0, total:0,
                worker:null, stream:null, before:null, lastPer:[], ignored:0, reads:0, readOk:false };
@@ -255,7 +258,7 @@ camEl('camShoot').onclick = () => {
 async function ensureOCR(){
   if (camS.worker) return;
   camS.worker = await Tesseract.createWorker('eng', 1, {
-    workerPath: 'vendor/worker.min.js', corePath: 'vendor/', langPath: 'vendor/', logger: () => {}
+    workerPath: 'vendor/worker.min.js', corePath: 'vendor/tesseract-core-simd.wasm.js', langPath: 'vendor/', logger: () => {}
   });
   const psm = (window.Tesseract && Tesseract.PSM && Tesseract.PSM.SPARSE_TEXT) || '11';
   await camS.worker.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: psm });
@@ -282,13 +285,36 @@ async function analyzeTipo(c){
       '<div class="readout"><div class="lab">VALOR LEÍDO</div>' +
       (ok
         ? '<div class="big">' + kindLabel(v) + '</div><div class="sub">' + cnt + ' de ' + reads + ' coinciden' + (ignored ? ' · ' + ignored + ' ignorada' : '') + '</div>'
-        : '<div class="big" style="color:#ff9d9d">sin lectura clara</div><div class="sub">separa los tipos y repite la foto</div>')
+        : '<div class="big" style="color:#ff9d9d">sin lectura clara</div><div class="sub">elige el tipo a mano o repite la foto</div>' +
+          (camS.ocrFailed ? '' : '') +
+          '<div class="kgrid">' + KINDS.map((v2, i2) => '<button data-v="' + v2 + '">' + kindLabel(v2) + '</button>').join('') + '</div>')
       + '</div><div class="row2"><button class="go" id="bConfirm"' + (ok ? '' : ' disabled') + '>Confirmar</button><button id="bRetake">Otra foto</button></div>';
+    bot.querySelectorAll('.kgrid button').forEach(b => b.onclick = () => {
+      const v2 = parseInt(b.getAttribute('data-v'), 10);
+      camS.kind = v2; camS.kindIdx = CAM_VALUES.indexOf(v2);
+      bot.querySelectorAll('.kgrid').forEach(g => g.remove());
+      bot.querySelector('.lab').textContent = 'ELEGIDO A MANO';
+      bot.querySelectorAll('.big').forEach(x => x.textContent = kindLabel(v2) + ' (manual)');
+      camS.readOk = true;
+      const bc2 = camEl('bConfirm'); if (bc2) { bc2.disabled = false; bc2.onclick = () => camSet('MONTONES'); }
+    });
     const bc = camEl('bConfirm'); if (bc) bc.onclick = () => camSet('MONTONES');
     camEl('bRetake').onclick = () => camSet('TIPO');
   } catch (e) {
-    bot.innerHTML = '<div class="readout"><div class="big" style="color:#ff9d9d">error de lectura</div><div class="sub">repita la foto</div></div><div class="row2"><button id="bRetake">Otra foto</button></div>';
+    camS.ocrFailed = true;
+    bot.innerHTML = '<div class="readout"><div class="lab">VALOR LEÍDO</div>' +
+      '<div class="big" style="color:#ff9d9d">lector no disponible</div><div class="sub">elige el tipo a mano o repite la foto</div>' +
+      '<div class="kgrid">' + KINDS.map((v2, i2) => '<button data-v="' + v2 + '">' + kindLabel(v2) + '</button>').join('') + '</div></div>' +
+      '<div class="row2"><button id="bRetake">Otra foto</button></div>';
     camEl('bRetake').onclick = () => camSet('TIPO');
+    bot.querySelectorAll('.kgrid button').forEach(b => b.onclick = () => {
+      const v2 = parseInt(b.getAttribute('data-v'), 10);
+      camS.kind = v2; camS.kindIdx = CAM_VALUES.indexOf(v2);
+      bot.querySelectorAll('.kgrid').forEach(g => g.remove());
+      bot.querySelector('.lab').textContent = 'ELEGIDO A MANO';
+      bot.querySelectorAll('.big').forEach(x => x.textContent = kindLabel(v2) + ' (manual)');
+      const bc2 = camEl('bConfirm'); if (bc2) { camS.readOk = true; bc2.disabled = false; bc2.onclick = () => camSet('MONTONES'); }
+    });
   }
 }
 
