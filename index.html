@@ -47,13 +47,54 @@ button.minus{color:#ff9d9d}button.plus{color:#9dffb8}
 .rail button{background:#161c28;font-size:15px;border:0;border-radius:10px;height:46px;flex:1;cursor:pointer;color:#cdd5e4}
 .rail .danger{color:#ff9d9d}
 .rail .arm{background:#3a1414;color:#ffd9d9}
+/* camera overlay (CAM-1..17) */
+.cambtn{border:0;border-radius:12px;height:44px;width:calc(100% - 28px);margin:2px 14px 8px;font-size:14px;font-weight:600;color:#7ee29d;background:#0f1a13;border:1.5px solid #1f3d26;cursor:pointer}
+.cam{position:fixed;inset:0;z-index:60;background:#0b0e13;display:none;flex-direction:column;color:#e8ecf3}
+.cam.on{display:flex}
+.cam .ctop{display:flex;gap:8px;align-items:center;padding:10px 12px}
+.cam .cx{width:34px;height:34px;border-radius:10px;border:1px solid #242a36;background:#12161f;color:#8b93a5;font-size:14px;cursor:pointer;flex:none}
+.cam .chip{flex:1;text-align:center;font-size:10px;letter-spacing:1px;color:#7ee29d;background:#12161f;border:1px solid #1c2230;border-radius:8px;padding:5px 8px}
+.cam .stage{position:relative;flex:1;overflow:hidden}
+.cam .stage video,.cam .stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .cguide{position:absolute;top:6px;left:0;right:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.cam .cguide img{width:60%;max-height:18vh;object-fit:contain;opacity:.95}
+.cam .cgapt{margin-top:4px;font-size:11px;color:#e8ecf3;background:rgba(11,14,19,.55);border-radius:99px;padding:3px 10px}
+.cam .ctoast{position:absolute;top:46%;left:50%;transform:translateX(-50%);background:#16324a;border:1.5px solid #3a6ea5;color:#8ec3f0;font-size:11px;font-weight:600;padding:7px 12px;border-radius:9px;white-space:nowrap;display:none;align-items:center;gap:6px}
+.cam .ctoast.on{display:flex;align-items:center}
+.cam .ctoast .i{width:13px;height:13px;border-radius:50%;border:1.5px solid #8ec3f0;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex:none}
+.cam .cbot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
+.cam .readout{background:#12161f;border:1.5px solid #1c2230;border-radius:12px;padding:8px 12px}
+.cam .readout .lab{font-size:9.5px;letter-spacing:2px;color:#8b93a5}
+.cam .readout .big{color:#7ee29d;font-weight:700;font-size:15px;margin-top:3px}
+.cam .readout .sub{color:#cdd5e4;font-size:10.5px;margin-top:3px}
+.cam .row2{display:flex;gap:8px}
+.cam .row2 button{flex:1;height:40px;border:0;border-radius:12px;font-size:12.5px;font-weight:600;cursor:pointer;background:#12161f;color:#cdd5e4}
+.cam .row2 button.go{background:#0f1a13;border:1.5px solid #1f3d26;color:#7ee29d}
+.cam .row2 button.go:disabled{opacity:.4}
+.cam .card{background:#132015;border:1.5px solid #1f3d26;border-radius:14px;padding:12px;text-align:center}
+.cam .card .big{font-size:23px;font-weight:700;color:#7ee29d}
+.cam .shoot-wrap{position:absolute;left:0;right:0;bottom:96px;display:flex;justify-content:center}
+.cam .shoot{width:52px;height:52px;border-radius:50%;background:#e8ecf3;border:3px solid #0b0e13;box-shadow:0 0 0 2px #e8ecf3 inset;cursor:pointer}
+.cam .hint{font-size:9.5px;color:#565d6d;text-align:center}
 </style></head><body>
 <header><h1>Coin Counter</h1><span class="tag">nada se guarda</span></header>
 <nav><button id="tabP" class="on">Paquetes</button><button id="tabL">Monedas</button></nav>
 <div class="total"><div class="tline"><span class="label" id="tlabel">Total paquetes</span><span class="sum" id="sum">0,00 €</span></div><span class="parts" id="parts"></span></div>
 <main id="rowsP" class="on"></main>
-<main id="rowsL"></main>
+<main id="rowsL"><button class="cambtn" id="btnCam">📷 Cámara — contar montones</button></main>
 <nav class="rail"><button id="eraseTab">Borrar</button><button class="danger" id="eraseAll">Borrar todo</button></nav>
+<div class="cam" id="cam">
+  <div class="ctop"><button class="cx" id="camX">✕</button><div class="chip" id="camChip">1 · TIPO → 2 · MONTONES → fin</div><div style="width:34px"></div></div>
+  <div class="stage">
+    <video id="camVid" autoplay playsinline muted></video>
+    <canvas id="camCnv"></canvas>
+    <div class="cguide" id="camGuide"><img id="camGuideImg" alt="guía"><div class="cgapt" id="camCapt"></div></div>
+    <div class="ctoast" id="camToast"><span class="i">i</span>Función en pruebas</div>
+    <div class="cbot" id="camBot"></div>
+    <div class="shoot-wrap" id="camShootWrap"><button class="shoot" id="camShoot" aria-label="capturar"></button></div>
+  </div>
+  <script src="vendor/tesseract.min.js" defer></script>
+</div>
 <script>
 "use strict";
 const fmt = v => v.toFixed(2).replace('.', ',') + ' €';
@@ -125,10 +166,12 @@ tabP.addEventListener('click', () => { tabP.classList.add('on'); tabL.classList.
 // Borrado: doble toque de confirmación (nada se guarda, así que el borrado es total)
 function renderAll(){
   ['rowsL','rowsP'].forEach(id => document.getElementById(id).innerHTML = '');
+  document.getElementById('rowsL').insertAdjacentHTML('afterbegin', '<button class="cambtn" id="btnCam">📷 Cámara — contar montones</button>');
   panel(coins, document.getElementById('rowsL'), false);
   panel(packs, document.getElementById('rowsP'), true);
   tot();
 }
+document.addEventListener('click', e => { if (e.target && e.target.id === 'btnCam') camOpen(); });
 function twoTap(btn, label, fire){
   let t = 0;
   btn.addEventListener('click', () => {
@@ -146,5 +189,229 @@ function twoTap(btn, label, fire){
 const onTab = () => document.getElementById('tabP').classList.contains('on') ? packs : coins;
 twoTap(document.getElementById('eraseTab'), 'Borrar', () => { onTab().forEach(c => c[2] = 0); renderAll(); });
 twoTap(document.getElementById('eraseAll'), 'Borrar todo', () => { coins.forEach(c => c[2] = 0); packs.forEach(c => c[2] = 0); renderAll(); });
+
+// ============ Cámara: per-kind wizard (Cam-1..17, spec v3) ============
+const CAM_VALUES = [1,2,5,10,20,50,100,200]; // céntimos
+const CAM_GUIDES = { TIPO: 'assets/camera-guide-tipo.svg', MONTONES: 'assets/camera-guide-recuento.svg' };
+const camS = { open:false, state:'TIPO', kind:-1, kindIdx:-1, fotos:0, total:0,
+               worker:null, stream:null, before:null, lastPer:[], ignored:0, reads:0, readOk:false };
+const camEl = id => document.getElementById(id);
+const kindLabel = v => v < 100 ? v + 'c' : (v/100) + '€';
+
+document.getElementById('camX').onclick = camClose;
+
+function camOpen(){
+  const box = camEl('cam'); box.classList.add('on'); camS.open = true;
+  showCamToast();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camSet('DENIED'); return; }
+  navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment', width:{ ideal: 1280 } }, audio:false })
+    .then(st => { camS.stream = st; camEl('camVid').srcObject = st; camSet('TIPO'); })
+    .catch(() => camSet('DENIED'));
+}
+function camClose(){
+  camS.open = false; camEl('cam').classList.remove('on');
+  if (camS.stream) { camS.stream.getTracks().forEach(t => t.stop()); camS.stream = null; }
+  camS.state = 'TIPO'; camS.kind = -1; camS.kindIdx = -1; camS.fotos = 0; camS.total = 0; camS.lastPer = [];
+}
+function showCamToast(){ const t = camEl('camToast'); t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 3000); }
+
+function camSet(state){
+  camS.state = state; camS.frozen = false;
+  const cnv = camEl('camCnv'), vid = camEl('camVid'), guide = camEl('camGuide'),
+        img = camEl('camGuideImg'), capt = camEl('camCapt'), bot = camEl('camBot'), sw = camEl('camShootWrap');
+  if (state === 'TIPO_FROZEN' || state === 'MONT_FROZEN') { cnv.style.display = 'block'; vid.style.display = 'none'; }
+  else { cnv.style.display = 'none'; vid.style.display = 'block'; }
+  if (camS.stream) { const v = vid; if (v.paused) v.play().catch(() => {}); }
+  if (state === 'TIPO') {
+    camEl('camChip').innerHTML = '1 · TIPO → 2 · MONTONES → fin';
+    img.src = CAM_GUIDES.TIPO; capt.textContent = 'Mismo tipo, cara arriba y a la vista';
+    guide.style.display = 'flex'; sw.style.display = 'flex'; bot.innerHTML = '';
+  } else if (state === 'TIPO_FROZEN') {
+    guide.style.display = 'none'; sw.style.display = 'none'; // panel set by analyze
+  } else if (state === 'MONTONES') {
+    camEl('camChip').innerHTML = '1 · Tipo <span style="color:#7ee29d">' + kindLabel(camS.kind) + ' ✓</span> → 2 · MONTONES → fin';
+    img.src = CAM_GUIDES.MONTONES; capt.textContent = 'Montones de ' + kindLabel(camS.kind) + ' de lado, en fila';
+    guide.style.display = 'flex'; sw.style.display = 'flex'; bot.innerHTML = '';
+  } else if (state === 'MONT_FROZEN') {
+    guide.style.display = 'none'; sw.style.display = 'none'; // panel set by analyze
+  } else if (state === 'ADDED') {
+    guide.style.display = 'none'; sw.style.display = 'none'; // card set by apply
+  } else if (state === 'DENIED') {
+    guide.style.display = 'none'; sw.style.display = 'none';
+    bot.innerHTML = '<div class="card">Se necesita permiso de cámara para contar.<div class="row2" style="margin-top:8px"><button class="go" id="camCloseErr">Cerrar</button></div></div>';
+    camEl('camCloseErr').onclick = camClose;
+  }
+}
+
+camEl('camShoot').onclick = () => {
+  if (['TIPO','MONTONES'].indexOf(camS.state) < 0) return;
+  const v = camEl('camVid'); if (!v.videoWidth) { showCamToast(); return; }
+  const c = camEl('camCnv'); const w = Math.min(1280, v.videoWidth); const h = Math.round(w * v.videoHeight / v.videoWidth);
+  c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h);
+  v.pause(); c.style.display = 'block'; v.style.display = 'none'; camS.frozen = true;
+  if (camS.state === 'TIPO') analyzeTipo(c); else analyzeMontones(c);
+};
+
+async function ensureOCR(){
+  if (camS.worker) return;
+  camS.worker = await Tesseract.createWorker('eng', 1, {
+    workerPath: 'vendor/worker.min.js', corePath: 'vendor/', langPath: 'vendor/', logger: () => {}
+  });
+  const psm = (window.Tesseract && Tesseract.PSM && Tesseract.PSM.SPARSE_TEXT) || '11';
+  await camS.worker.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: psm });
+}
+
+async function analyzeTipo(c){
+  const bot = camEl('camBot'); camS.readOk = false;
+  bot.innerHTML = '<div class="readout"><div class="lab">LEYENDO VALORES…</div></div>';
+  try {
+    await ensureOCR();
+    const r = await camS.worker.recognize(c);
+    const tokens = (r.data.text || '').split(/[^0-9]+/).filter(Boolean);
+    const valid = tokens.map(t => parseInt(t, 10)).filter(n => CAM_VALUES.includes(n));
+    const counts = {}; valid.forEach(n => counts[n] = (counts[n] || 0) + 1);
+    const keys = Object.keys(counts).map(Number).sort((a, b) => counts[b] - counts[a]);
+    const reads = valid.length, top = keys.length ? keys[0] : -1, cnt = top >= 0 ? counts[top] : 0;
+    let v = top, ignored = reads - cnt, ok = cnt > 0 && cnt > reads - cnt;
+    if (ok && (v === 1 || v === 2)) { const metal = camMetal(c); if (metal !== null) v = metal ? v : v * 100; else ok = false; }
+    if (ok && (v === 5)) { const metal = camMetal(c); if (metal !== null && !metal) ok = false; if (metal !== null && metal) v = 5; }
+    camS.ignored = ok ? ignored : 0; camS.reads = reads;
+    if (ok) { camS.kind = v; camS.kindIdx = CAM_VALUES.indexOf(v); camS.readOk = true; }
+    camSet('TIPO_FROZEN');
+    bot.innerHTML =
+      '<div class="readout"><div class="lab">VALOR LEÍDO</div>' +
+      (ok
+        ? '<div class="big">' + kindLabel(v) + '</div><div class="sub">' + cnt + ' de ' + reads + ' coinciden' + (ignored ? ' · ' + ignored + ' ignorada' : '') + '</div>'
+        : '<div class="big" style="color:#ff9d9d">sin lectura clara</div><div class="sub">separa los tipos y repite la foto</div>')
+      + '</div><div class="row2"><button class="go" id="bConfirm"' + (ok ? '' : ' disabled') + '>Confirmar</button><button id="bRetake">Otra foto</button></div>';
+    const bc = camEl('bConfirm'); if (bc) bc.onclick = () => camSet('MONTONES');
+    camEl('bRetake').onclick = () => camSet('TIPO');
+  } catch (e) {
+    bot.innerHTML = '<div class="readout"><div class="big" style="color:#ff9d9d">error de lectura</div><div class="sub">repita la foto</div></div><div class="row2"><button id="bRetake">Otra foto</button></div>';
+    camEl('bRetake').onclick = () => camSet('TIPO');
+  }
+}
+
+function camMetal(c){ // true = copper/coin-metal warm, false = silver (low sat), null = unknown
+  try {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4 * 41) { r += d[i]; g += d[i+1]; b += d[i+2]; n++; }
+    r /= n; g /= n; b /= n;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const sat = mx ? (mx - mn) / mx : 0;
+    if (sat < 0.18) return false;          // gris: plata (1€/2€ o marco gris)
+    return r >= g && g >= b;               // tono cálido: cobre/oro
+  } catch (e) { return null; }
+}
+
+function analyzeMontones(c){
+  const ctx = c.getContext('2d');
+  const runs = segmentColumns(c);
+  let added = 0; camS.lastPer = [];
+  const boxes = [];
+  for (const r of runs) {
+    const res = countLayers(c, r);
+    added += res.count; camS.lastPer.push(res.count);
+    boxes.push({ r: r, lines: res.lines || res.marks, n: res.count });
+  }
+  if (!boxes.length) {
+    camEl('camBot').innerHTML = '<div class="readout"><div class="big" style="color:#ff9d9d">no se detectan montones</div><div class="sub">acércalos a la franja guía</div></div><div class="row2"><button id="bMore">Otra foto</button></div>';
+    camEl('bMore').onclick = () => camSet('MONTONES');
+    camS.frozen = false; camSet('MONT_FROZEN'); camEl('camBot').innerHTML =
+      '<div class="readout"><div class="big" style="color:#ff9d9d">no se detectan montones</div><div class="sub">acércalos a la franja guía</div></div><div class="row2"><button id="bMore">Otra foto</button></div>';
+    camEl('bMore').onclick = () => camSet('MONTONES');
+    return;
+  }
+  camS.total += added; camS.fotos++;
+  // draw boxes + one layer line per detected coin (CAM-13)
+  for (const b of boxes) {
+    ctx.strokeStyle = '#7ee29d'; ctx.lineWidth = 3;
+    ctx.strokeRect(b.r.x0 - 3, b.r.y0 - 3, (b.r.x1 - b.r.x0) + 6, (b.r.y1 - b.r.y0) + 6);
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(126,226,157,.85)';
+    let step = b.lines.length ? ((b.r.y1 - b.r.y0) / (b.lines.length + 1)) : 0;
+    for (let i = 1; i <= b.n; i++) {
+      const y = b.r.y0 + i * step;
+      ctx.beginPath(); ctx.moveTo(b.r.x0 + 3, y); ctx.lineTo(b.r.x1 - 3, y); ctx.stroke();
+    }
+  }
+  camSet('MONT_FROZEN');
+  camEl('camBot').innerHTML =
+    '<div class="readout"><div class="lab">' + camS.fotos + ' FOTOS · TOTAL DEL TIPO</div>' +
+    '<div class="big">Total: ' + camS.total + ' × ' + kindLabel(camS.kind) + '</div>' +
+    (camS.lastPer.length ? '<div class="sub">' + camS.lastPer.map((n, i) => 'M' + (i+1) + ': ' + n).join(' · ') + '</div>' : '')
+    + '</div><div class="row2"><button class="go" id="bTotal"' + (camS.total > 0 ? '' : ' disabled') + '>Total</button><button id="bMore">Otra foto</button></div>';
+  camEl('bTotal').onclick = () => {
+    if (camS.total <= 0) return;
+    camS.before = coins.map(x => x[2]);
+    coins[camS.kindIdx][2] += camS.total;
+    renderAll(); camAdded();
+  };
+  camEl('bMore').onclick = () => camSet('MONTONES');
+}
+
+function camAdded(){
+  camSet('ADDED');
+  camEl('camBot').innerHTML =
+    '<div class="card"><div class="big">' + camS.total + ' × ' + kindLabel(camS.kind) + '</div>' +
+    '<div style="color:#cdd5e4;font-size:11.5px;margin:4px 0">añadidas a Monedas</div>' +
+    '<div style="color:#8b93a5;font-size:10px">' + camS.lastPer.map((n, i) => 'M' + (i+1) + ': ' + n).join(' · ') + ' · ' + camS.fotos + ' fotos</div></div>' +
+    '<div class="row2"><button id="bUndo">↺ Deshacer este añadir</button></div>' +
+    '<div class="row2"><button class="go" id="bNext">+ Otro tipo</button><button id="bClose">Cerrar</button></div>';
+  camEl('bUndo').onclick = () => {
+    if (camS.before) { coins[camS.kindIdx][2] = camS.before[camS.kindIdx]; }
+    camS.total = 0; camS.fotos = 0; camS.lastPer = []; renderAll(); camSet('MONTONES');
+  };
+  camEl('bNext').onclick = () => { camS.kind = -1; camS.kindIdx = -1; camS.total = 0; camS.fotos = 0; camS.lastPer = []; camSet('TIPO'); };
+  camEl('bClose').onclick = camClose;
+}
+
+function camLuma(c, y0, y1){
+  const ctx = c.getContext('2d'); const w = c.width;
+  return ctx.getImageData(0, y0, w, y1 - y0).data;
+}
+
+function segmentColumns(c){
+  const w = c.width, h = c.height;
+  const y0 = Math.floor(h * 0.15), y1 = Math.floor(h * 0.88);
+  const img = camLuma(c, y0, y1);
+  const rows = y1 - y0;
+  const lum = new Float32Array(rows * w);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; lum[y * w + x] = img[i] * 0.299 + img[i+1] * 0.587 + img[i+2] * 0.114;
+  }
+  let mean = 0; for (let i = 0; i < lum.length; i++) mean += lum[i]; mean /= lum.length;
+  let sd = 0; for (let i = 0; i < lum.length; i++) sd += (lum[i] - mean) * (lum[i] - mean); sd = Math.sqrt(sd / lum.length);
+  const thr = Math.max(0, Math.min(255, mean - Math.max(12, sd * 0.55)));
+  const prof = new Float32Array(w);
+  for (let x = 0; x < w; x++) { let dark = 0; for (let y = 0; y < rows; y++) if (lum[y * w + x] < thr) dark++; prof[x] = dark / rows; }
+  const runs = []; let s = -1; const gthr = 0.32, minw = Math.max(10, Math.round(w * 0.03));
+  for (let x = 0; x <= w; x++) {
+    const on = x < w && prof[x] >= gthr;
+    if (on && s < 0) s = x;
+    if ((!on || x === w) && s >= 0) { const e = (on && x === w) ? x : x; if (e - s >= minw) runs.push({ x0: s, x1: e, y0: y0 + 6, y1: y1 - 6 }); s = -1; }
+  }
+  return runs;
+}
+
+function countLayers(c, r){
+  const ctx = c.getContext('2d'); const w = c.width;
+  const x0 = Math.max(0, r.x0 + 3), x1 = Math.min(w - 1, r.x1 - 3);
+  const rows = [];
+  const img = ctx.getImageData(0, 0, w, c.height).data;
+  for (let y = r.y0; y < r.y1; y++) {
+    let s = 0, n = 0;
+    for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; s += (img[i] + img[i+1] + img[i+2]) / 3; n++; }
+    rows.push(s / Math.max(1, n));
+  }
+  for (let k = 0; k < 2; k++) for (let i = 1; i < rows.length - 1; i++) rows[i] = (rows[i-1] + rows[i] + rows[i+1]) / 3;
+  const gaps = []; for (let i = 1; i < rows.length; i++) gaps.push(Math.abs(rows[i] - rows[i-1]));
+  let mg = 0, gs = 0; for (const g of gaps) mg += g; mg /= Math.max(1, gaps.length);
+  for (const g of gaps) gs += (g - mg) * (g - mg); gs = Math.sqrt(gs / Math.max(1, gaps.length));
+  const thr = mg + gs * 0.5, minGap = Math.max(3, Math.round((r.y1 - r.y0) / 55));
+  const marks = []; let last = -999;
+  for (let i = 0; i < gaps.length; i++) if (gaps[i] > thr && i - last >= minGap) { marks.push(r.y0 + i + 1); last = i; }
+  return { count: marks.length + 1, marks: marks };
+}
 </script>
 </body></html>

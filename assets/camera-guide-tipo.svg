@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" width="800" height="200">
+  <!-- guide: tipo — coins face-up, value visible (transparent bg, CAM-10) -->
+  <rect x="52" y="12" width="696" height="176" rx="22" fill="none" stroke="#e8ecf3" stroke-opacity=".5" stroke-width="3" stroke-dasharray="12 9"/>
+  <g>
+    <circle cx="210" cy="100" r="62" fill="#e6c977" fill-opacity=".18" stroke="#e6c977" stroke-width="4"/>
+    <circle cx="210" cy="100" r="44" fill="none" stroke="#e6c977" stroke-width="2"/>
+    <text x="210" y="118" text-anchor="middle" fill="#e6c977" font-size="44" font-weight="700">50</text>
+    <text x="210" y="138" text-anchor="middle" fill="#e6c977" fill-opacity=".8" font-size="13">EURO CENT</text>
+  </g>
+  <g transform="translate(400 100) scale(.72)">
+    <circle cx="0" cy="0" r="62" fill="#e6c977" fill-opacity=".18" stroke="#e6c977" stroke-width="4"/>
+    <circle cx="0" cy="0" r="44" fill="none" stroke="#e6c977" stroke-width="2"/>
+    <text x="0" y="18" text-anchor="middle" fill="#e6c977" font-size="44" font-weight="700">50</text>
+    <text x="0" y="38" text-anchor="middle" fill="#e6c977" fill-opacity=".8" font-size="13">EURO CENT</text>
+  </g>
+  <g transform="translate(560 100) scale(.55)">
+    <circle cx="0" cy="0" r="62" fill="#e6c977" fill-opacity=".18" stroke="#e6c977" stroke-width="4"/>
+    <circle cx="0" cy="0" r="44" fill="none" stroke="#e6c977" stroke-width="2"/>
+    <text x="0" y="18" text-anchor="middle" fill="#e6c977" font-size="44" font-weight="700">50</text>
+  </g>
+  <line x1="300" y1="100" x2="330" y2="100" stroke="#7ee29d" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 330 100 l -10 -6 l 0 12 z" fill="#7ee29d"/>
+  <path d="M 452 58 l 18 18 M 452 76 l 18 -18" stroke="#7ee29d" stroke-width="6" stroke-linecap="round" opacity=".001"/>
+</svg>
